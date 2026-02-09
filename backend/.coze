@@ -1,0 +1,10 @@
+[project]
+requires = ["nodejs-24"]
+
+[dev]
+build = ["bash", "-c", "cd backend && pnpm install --ignore-scripts"]
+run = ["bash", "-c", "cd backend && pnpm build && pnpm start"]
+
+[deploy]
+build = ["bash", "-c", "cd backend && pnpm install --ignore-scripts && pnpm build"]
+run = ["bash", "-c", "cd backend && pnpm start"]

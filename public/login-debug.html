@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Debug</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        pre { background: #f5f5f5; padding: 10px; overflow: auto; }
+        button { margin: 5px; padding: 10px; }
+        #loginResult { margin-top: 20px; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Login Debug Page</h1>
+    
+    <div class="section">
+        <h2>1. Environment Check</h2>
+        <p>Current URL: <span id="currentUrl"></span></p>
+        <p>API Base URL: <span id="apiBase"></span></p>
+    </div>
+    
+    <div class="section">
+        <h2>2. API Tests</h2>
+        <button onclick="testHealth()">Test /api/health</button>
+        <button onclick="testLogin()">Test Login API</button>
+        <button onclick="clearResults()">Clear Results</button>
+        <div id="apiResults"></div>
+    </div>
+    
+    <div class="section">
+        <h2>3. Manual Login Test</h2>
+        <input type="email" id="testEmail" placeholder="email@example.com" value="admin@example.com"><br><br>
+        <input type="password" id="testPassword" placeholder="password" value="admin123"><br><br>
+        <button onclick="manualLogin()">Manual Login Test</button>
+        <div id="loginResult"></div>
+    </div>
+    
+    <div class="section">
+        <h2>4. Console Log</h2>
+        <div id="console" style="height: 200px; overflow-y: scroll; background: #000; color: #0f0; padding: 10px;"></div>
+    </div>
+    
+    <script>
+        // Capture console logs
+        const consoleDiv = document.getElementById('console');
+        const originalLog = console.log;
+        const originalError = console.error;
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            consoleDiv.innerHTML += '<div>' + args.join(' ') + '</div>';
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        };
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            consoleDiv.innerHTML += '<div style="color: red;">' + args.join(' ') + '</div>';
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        };
+        
+        // Display basic info
+        document.getElementById('currentUrl').textContent = window.location.href;
+        document.getElementById('apiBase').textContent = window.location.origin + '/api';
+        
+        // Test health endpoint
+        async function testHealth() {
+            const results = document.getElementById('apiResults');
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                results.innerHTML += `<p class="success">✓ Health: ${JSON.stringify(data)}</p>`;
+            } catch (error) {
+                results.innerHTML += `<p class="error">✗ Health Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Test login endpoint
+        async function testLogin() {
+            const results = document.getElementById('apiResults');
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'admin@example.com',
+                        password: 'admin123'
+                    })
+                });
+                const data = await response.json();
+                results.innerHTML += `<p class="${response.ok ? 'success' : 'error'}">✓ Login: ${JSON.stringify(data)}</p>`;
+            } catch (error) {
+                results.innerHTML += `<p class="error">✗ Login Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Manual login test
+        async function manualLogin() {
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+            const resultDiv = document.getElementById('loginResult');
+            
+            try {
+                console.log('Attempting login with:', { email, password: '***' });
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                console.log('Login response:', data);
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `<p class="success">✓ Login successful!</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">✗ Login failed: ${data.error || data.message}</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+        
+        function clearResults() {
+            document.getElementById('apiResults').innerHTML = '';
+            document.getElementById('loginResult').innerHTML = '';
+            consoleDiv.innerHTML = '';
+        }
+        
+        console.log('Debug page loaded');
+    </script>
+</body>
+</html>

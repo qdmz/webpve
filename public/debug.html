@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - PVE</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+        .success { color: green; }
+        .error { color: red; }
+        pre { background: #f5f5f5; padding: 10px; overflow: auto; }
+    </style>
+</head>
+<body>
+    <h1>PVE Debug Page</h1>
+    
+    <div class="test-section">
+        <h2>1. Basic Info</h2>
+        <p>Current URL: <span id="current-url"></span></p>
+        <p>User Agent: <span id="user-agent"></span></p>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. Static Resource Test</h2>
+        <button onclick="testStaticResource('/pve/@vite/client')">Test @vite/client</button>
+        <button onclick="testStaticResource('/pve/src/index.tsx')">Test index.tsx</button>
+        <button onclick="testStaticResource('/pve/assets/index-BqPzt8N5.js')">Test main.js</button>
+        <div id="static-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. API Test</h2>
+        <button onclick="testAPI('/api/health')">Test /api/health</button>
+        <button onclick="testAPI('/pve/api/health')">Test /pve/api/health</button>
+        <div id="api-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. Console Log</h2>
+        <div id="console-log" style="height: 200px; overflow-y: scroll; background: #000; color: #0f0; padding: 10px;"></div>
+    </div>
+    
+    <script>
+        // Override console.log to display in page
+        const originalLog = console.log;
+        const consoleDiv = document.getElementById('console-log');
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            const msg = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : arg).join(' ');
+            consoleDiv.innerHTML += '<div>' + msg + '</div>';
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        };
+        
+        // Display basic info
+        document.getElementById('current-url').textContent = window.location.href;
+        document.getElementById('user-agent').textContent = navigator.userAgent;
+        
+        // Test static resource
+        async function testStaticResource(path) {
+            const resultDiv = document.getElementById('static-result');
+            try {
+                const response = await fetch(path);
+                if (response.ok) {
+                    resultDiv.innerHTML = `<p class="success">✓ ${path} - Status: ${response.status}</p>`;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">✗ ${path} - Status: ${response.status}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ ${path} - Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Test API
+        async function testAPI(path) {
+            const resultDiv = document.getElementById('api-result');
+            try {
+                const response = await fetch(path);
+                const data = await response.json();
+                resultDiv.innerHTML = `<p class="success">✓ ${path} - Response: ${JSON.stringify(data)}</p>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ ${path} - Error: ${error.message}</p>`;
+            }
+        }
+        
+        console.log('Debug page loaded');
+        console.log('Testing resources...');
+    </script>
+</body>
+</html>
